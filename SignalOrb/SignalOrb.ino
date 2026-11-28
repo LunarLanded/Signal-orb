@@ -14,7 +14,8 @@
 //
 // Before it's paired, the orb slowly breathes white.
 //
-// Board:  Seeed Studio XIAO ESP32-C6 (any ESP32-C6 or ESP32-H2 board works with pin changes)
+// Parts:  Seeed Studio XIAO ESP32-C6, Grove RGB LED Ring (16 LEDs), Grove Button
+//         (any ESP32-C6 board and WS2812-style ring work too; see the settings below)
 // Needs:  "esp32" boards package by Espressif, version 4.0.0 or newer
 //         "Adafruit NeoPixel" library
 //         Tools > Partition Scheme > "Matter"
@@ -27,8 +28,13 @@
 // ---------- Settings you may want to change ----------
 
 #define LED_PIN        D0    // data wire of the LED ring
-#define LED_COUNT      12    // how many LEDs are on your ring
-#define BUTTON_PIN     D1    // top button (other leg goes to GND). BOOT button also works.
+#define LED_COUNT      16    // how many LEDs are on your ring (Grove 16-LED ring: 16)
+#define BUTTON_PIN     D1    // top button signal wire
+
+// Which kind of button you have:
+//   true  = Seeed Grove Button (little board with 4 wires; sends a signal when pressed)
+//   false = plain push button with two legs, wired between BUTTON_PIN and GND
+#define BUTTON_IS_GROVE true
 #define MAX_BRIGHTNESS 140   // 0-255. Keeps power draw safe for a USB port and the orb cool.
 
 // Wi-Fi is only needed on boards without Bluetooth pairing (plain ESP32 / ESP32-S2).
@@ -149,7 +155,12 @@ void setup() {
   ring.clear();
   ring.show();
 
-  button.begin(BUTTON_PIN);
+#if BUTTON_IS_GROVE
+  button.setActiveLow(false);              // must be set before begin()
+  button.begin(BUTTON_PIN, INPUT_PULLDOWN);
+#else
+  button.begin(BUTTON_PIN);                // plain button to GND
+#endif
   button.setLongHoldMs(RESET_HOLD_MS);
 
 #if !CONFIG_ENABLE_CHIPOBLE
