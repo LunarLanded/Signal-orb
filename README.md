@@ -61,6 +61,31 @@ Using a plain two-leg push button instead of the Grove Button? Wire it between D
 
 Open `SignalOrb/SignalOrb.ino`, upload, then pair using the code shown in the Serial Monitor (115200).
 
+## Snow alerts with SnowSense and Apple Home
+
+The orb is designed to pair with [homebridge-snowsense](https://github.com/bbernstein/homebridge-snowsense), which adds yes/no snow sensors to Apple Home. SnowSense can't tell how much snow is coming, so three sensors with different timing stand in for "small" and "big" storms:
+
+```json
+"sensors": [
+  { "displayName": "Snow Coming", "hoursBeforeSnowIsSnowy": 12, "hoursAfterSnowIsSnowy": 3, "consecutiveHoursFutureIsSnowy": 0 },
+  { "displayName": "Big Storm",   "hoursBeforeSnowIsSnowy": 12, "hoursAfterSnowIsSnowy": 3, "consecutiveHoursFutureIsSnowy": 6 },
+  { "displayName": "Snowing Now", "hoursBeforeSnowIsSnowy": 0,  "hoursAfterSnowIsSnowy": 0, "consecutiveHoursFutureIsSnowy": 0 }
+]
+```
+
+Then six Apple Home automations (Home app → + → Add Automation → A Sensor Detects Something). The colors follow ski trail ratings:
+
+| When | Set these |
+| --- | --- |
+| Snow Coming detects | Orb on, blue · Orb Breathe on (blue square: snow's on the way) |
+| Snow Coming stops detecting | Orb off · Orb Breathe, Orb Snow and Orb Flash off |
+| Snowing Now detects | Orb on, light blue · Orb Snow on (snowflakes + soft chime) |
+| Snowing Now stops detecting | Orb Snow off · Orb blue |
+| Big Storm detects | Orb on, white · Orb Flash on (black diamond: powder alarm chime) |
+| Big Storm stops detecting | Orb Flash off · Orb blue |
+
+When several are on, the orb shows the most urgent (Flash, then Snow, then Breathe). Snow Coming stays on 3 hours after the snow ends, so its turn-off automation clears everything at the end of a storm. Automations need an Apple home hub (Apple TV or HomePod). In Apple Home, the effect switches appear as outlets.
+
 ## Tuning
 
 Settings are at the top of the sketch:
