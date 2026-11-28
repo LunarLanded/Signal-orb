@@ -3,7 +3,9 @@
 // It shows up in your home app as three things:
 //   1. "Orb"         – a color light. Pick any color and brightness.
 //   2. "Orb Breathe" – a switch. When on, the orb slowly fades in and out.
-//   3. "Orb Flash"   – a switch. When on, the orb pulses quickly (wins over Breathe).
+//   3. "Orb Flash"   – a switch. When on, the orb pulses quickly (wins over the others).
+//   4. "Orb Snow"    – a switch. When on, white snowflakes twinkle over a soft glow
+//                      of the orb's color (wins over Breathe).
 //
 // Button on top:
 //   - Short press:   dismiss — turns the orb and both effect switches off.
@@ -37,12 +39,15 @@
 const uint32_t BREATHE_PERIOD_MS = 4000;  // one slow in-and-out
 const uint32_t FLASH_PERIOD_MS   = 700;   // one quick pulse
 const uint32_t RESET_HOLD_MS     = 10000; // how long to hold the button to forget pairing
+const uint8_t  SNOW_FLAKE_CHANCE = 6;     // 0-100: how often a new snowflake appears. Higher = heavier snow.
+const float    SNOW_GLOW_LEVEL   = 0.35f; // how bright the orb's color glows behind the snowflakes
 
 // ---------- Matter devices ----------
 
 MatterColorLight orbLight;
 MatterOnOffPlugin breatheSwitch;
 MatterOnOffPlugin flashSwitch;
+MatterOnOffPlugin snowSwitch;
 
 Adafruit_NeoPixel ring(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 MatterButton button;
@@ -75,12 +80,42 @@ void showColor(uint8_t r, uint8_t g, uint8_t b, float level) {
   ring.show();
 }
 
+// Snowfall: each LED can hold a snowflake that sparkles in quickly, then melts away.
+float flakes[LED_COUNT] = {0};   // 0 = no flake, 1 = brightest
+bool  flakeRising[LED_COUNT] = {false};
+
+void showSnow(uint8_t r, uint8_t g, uint8_t b) {
+  // Snowflakes are white, as bright as the brightness you picked in the app.
+  uint8_t white = max(r, max(g, b));
+  for (int i = 0; i < LED_COUNT; i++) {
+    if (flakeRising[i]) {
+      flakes[i] += 0.25f;                       // quick sparkle in
+      if (flakes[i] >= 1.0f) { flakes[i] = 1.0f; flakeRising[i] = false; }
+    } else if (flakes[i] > 0) {
+      flakes[i] -= 0.03f;                       // slow melt
+      if (flakes[i] < 0) flakes[i] = 0;
+    } else if (random(1000) < SNOW_FLAKE_CHANCE * 2) {
+      flakeRising[i] = true;                    // a new flake lands here
+    }
+
+    // Blend from the dimmed background color toward white as the flake brightens.
+    float glow = SNOW_GLOW_LEVEL * SNOW_GLOW_LEVEL;  // same even-to-the-eye curve as showColor()
+    float f = flakes[i] * flakes[i];
+    uint8_t pr = (uint8_t)(r * glow * (1 - f) + white * f);
+    uint8_t pg = (uint8_t)(g * glow * (1 - f) + white * f);
+    uint8_t pb = (uint8_t)(b * glow * (1 - f) + white * f);
+    ring.setPixelColor(i, ring.Color(pr, pg, pb));
+  }
+  ring.show();
+}
+
 void saveState() {
   espHsvColor_t c = orbLight.getColorHSV();
   prefs.putBool("on", orbLight.getOnOff());
   prefs.putUInt("hsv", (uint32_t)c.h << 16 | (uint32_t)c.s << 8 | c.v);
   prefs.putBool("breathe", breatheSwitch.getOnOff());
   prefs.putBool("flash", flashSwitch.getOnOff());
+  prefs.putBool("snow", snowSwitch.getOnOff());
 }
 
 void dismiss() {
@@ -89,6 +124,7 @@ void dismiss() {
   orbLight.setOnOff(false);
   breatheSwitch.setOnOff(false);
   flashSwitch.setOnOff(false);
+  snowSwitch.setOnOff(false);
   needSave = true;
 }
 
@@ -129,6 +165,7 @@ void setup() {
   orbLight.begin(lastOn, lastColor);
   breatheSwitch.begin(prefs.getBool("breathe", false));
   flashSwitch.begin(prefs.getBool("flash", false));
+  snowSwitch.begin(prefs.getBool("snow", false));
 
   // The LEDs are drawn in loop(); these just log changes and remember them.
   orbLight.onChange([](bool on, espHsvColor_t c) {
@@ -143,6 +180,11 @@ void setup() {
   });
   flashSwitch.onChange([](bool on) {
     Serial.printf("Flash %s\r\n", on ? "on" : "off");
+    needSave = true;
+    return true;
+  });
+  snowSwitch.onChange([](bool on) {
+    Serial.printf("Snow %s\r\n", on ? "on" : "off");
     needSave = true;
     return true;
   });
@@ -161,6 +203,7 @@ void setup() {
   orbLight.updateAccessory();
   breatheSwitch.updateAccessory();
   flashSwitch.updateAccessory();
+  snowSwitch.updateAccessory();
 }
 
 // ---------- Loop ----------
@@ -209,6 +252,9 @@ void loop() {
   float level = 1.0f;
   if (flashSwitch.getOnOff()) {
     level = flashLevel(now, FLASH_PERIOD_MS);
+  } else if (snowSwitch.getOnOff()) {
+    showSnow(c.r, c.g, c.b);
+    return;
   } else if (breatheSwitch.getOnOff()) {
     level = breatheLevel(now, BREATHE_PERIOD_MS, 0.1f);
   }
