@@ -1,15 +1,22 @@
 # Signal Orb
 
-A glowing orb you can control from any Matter home app (Apple Home, Google Home, Alexa, SmartThings, Home Assistant), meant for at-a-glance alerts like "laundry's done" or "garage is open".
+A glowing orb you can control from any Matter home app (Apple Home, Google Home, Alexa, SmartThings, Home Assistant), built for at-a-glance snow alerts and other signals like "laundry's done" or "garage is open".
 
 It appears in your home app as:
 
 - **Orb** – a color light (any color, any brightness)
 - **Orb Breathe** – a switch that makes the orb fade slowly in and out
-- **Orb Snow** – a switch that makes white snowflakes twinkle over a soft glow of the orb's color
-- **Orb Flash** – a switch that makes it pulse quickly (wins over the others)
+- **Orb Snow** – a switch that makes white snowflakes twinkle over a soft glow of the orb's color, with a soft "ding-dong" chime
+- **Orb Flash** – a switch that makes it pulse quickly (wins over the others), with a rising "powder alarm" chime
+- **Orb Temperature** and **Orb Humidity** – readings from the room, updated every 30 seconds
 
-A button on top dismisses the alert (turns everything off, and your home app sees it). Holding it for 10 seconds forgets the pairing.
+It also looks after itself:
+
+- **Dims at night.** When the room is dark, the orb drops to 20% brightness and skips the chimes.
+- **Dismiss button.** A short press turns the orb and all its effects off, and your home app sees it. Holding it for 10 seconds forgets the pairing.
+- **Remembers.** After a power cut it comes back doing whatever it was doing.
+
+The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works.
 
 ## Parts
 
@@ -18,45 +25,53 @@ All the electronics come from one order at Seeed Studio. The globe is a standard
 | Part | Price | Where |
 | --- | --- | --- |
 | Seeed Studio XIAO ESP32-C6 | $5.20 | [Seeed Studio](https://www.seeedstudio.com/Seeed-Studio-XIAO-ESP32C6-p-5884.html) |
-| Grove RGB LED Ring, 16 LEDs (comes with a Grove cable) | $10.30 | [Seeed Studio](https://www.seeedstudio.com/Grove-RGB-LED-Ring-16-WS2813-Mini-p-4201.html) |
+| Grove RGB LED Ring, 16 LEDs | $10.30 | [Seeed Studio](https://www.seeedstudio.com/Grove-RGB-LED-Ring-16-WS2813-Mini-p-4201.html) |
 | Grove Button | $1.90 | [Seeed Studio](https://www.seeedstudio.com/Grove-Button.html) |
+| Grove Light Sensor v1.2 | $1.99 | [Seeed Studio](https://www.seeedstudio.com/Grove-Light-Sensor-v1-2-LS06-S-phototransistor.html) |
+| Grove Passive Buzzer | $2.10 | [Seeed Studio](https://www.seeedstudio.com/Grove-Passive-Buzzer-p-4525.html) |
+| Grove Temperature & Humidity Sensor (SHT40) | $5.50 | [Seeed Studio](https://www.seeedstudio.com/Grove-Temp-Humi-Sensor-SHT40-p-5384.html) |
 | 6" frosted globe with 3¼" neck | about $10–15 | Hardware store, e.g. [Lowe's](https://www.lowes.com/pd/Litex-6-in-H-6-in-W-Frost-Globe-Flush-Mount-Light-Shade/1083357) or [Home Depot](https://www.homedepot.com/p/Westinghouse-6-in-Hand-Blown-Frosted-Victorian-Globe-with-3-1-4-in-Fitter-8570708/100351631) |
 | USB-C cable and any phone charger (1 A or more) | — | You probably have these |
 
-No resistor or capacitor is needed with the Grove ring.
-
-### Optional extras from Seeed
-
-| Part | Price | What it adds |
-| --- | --- | --- |
-| [Grove Light Sensor](https://www.seeedstudio.com/Grove-Light-Sensor-v1-2-LS06-S-phototransistor.html) | $1.99 | Dim the orb automatically at night so a snow alert doesn't light up the bedroom |
-| [Grove Passive Buzzer](https://www.seeedstudio.com/Grove-Passive-Buzzer-p-4525.html) | $2.10 | A short chime for the powder alarm |
-| [Grove Temperature & Humidity Sensor (SHT40)](https://www.seeedstudio.com/Grove-Temp-Humi-Sensor-SHT40-p-5384.html) | $5.50 | The orb also reports the room temperature to your home app |
-| [Grove Shield for XIAO](https://www.seeedstudio.com/Grove-Shield-for-Seeeduino-XIAO-p-4621.html) | $3.99 | Plug-in Grove sockets instead of soldering (needs the pre-soldered XIAO). Not yet tested with this project. |
-
-These need small code additions; they're not in the sketch yet.
+Each Grove part comes with (or uses) a Grove cable with four colored wires. No resistors or capacitors are needed.
 
 ## Wiring
 
-Grove cables have four colored wires. Cut the plug off one end of each cable and solder the wires to the board:
+Cut the plug off one end of each Grove cable and solder the wires to the board. White wires are unused on everything except the temperature sensor; tape them off.
 
-| Grove wire | LED ring cable goes to | Button cable goes to |
-| --- | --- | --- |
-| Yellow (signal) | **D0** | **D1** |
-| Red (power) | **5V** | **3V3** — not 5V, or the button can damage the board |
-| Black (ground) | **GND** | **GND** |
-| White | not used, tape it off | not used, tape it off |
+| Part | Yellow | White | Red (power) | Black (ground) |
+| --- | --- | --- | --- | --- |
+| LED ring | **D0** | not used | **5V** | GND |
+| Button | **D1** | not used | **3V3** | GND |
+| Light sensor | **D2** | not used | **3V3** | GND |
+| Buzzer | **D3** | not used | **3V3** | GND |
+| Temperature & humidity sensor | **D5** (SCL) | **D4** (SDA) | **3V3** | GND |
+
+- **Only the LED ring goes to 5V.** Everything else goes to 3V3. A sensor or the button on 5V can damage the board.
+- **Sharing pins.** The board has one 3V3 pin and one GND pin, but four red wires and five black wires need them. Twist the matching wires together, solder them to a short jumper wire, and solder that to the pin. A small piece of perfboard with a 3V3 row and a GND row is tidier.
+- **Sensor placement.** Put the light sensor where it can see the room, not inside the globe (the orb's own glow would fool it). Put the temperature sensor outside the base or near a vent hole, away from the board, which runs a little warm.
 
 Using a plain two-leg push button instead of the Grove Button? Wire it between D1 and GND and set `BUTTON_IS_GROVE` to `false` in the sketch. Using a different LED ring? Change `LED_COUNT`.
 
 ## Software
 
 - Arduino IDE 2 with the **esp32** boards package by Espressif, **version 4.0.0 or newer**
-- **Adafruit NeoPixel** library
+- **Adafruit NeoPixel** library (the only library to install; the sensors need nothing extra)
 - Tools → Board: **XIAO_ESP32C6**, Partition Scheme: **Matter**
 
 Open `SignalOrb/SignalOrb.ino`, upload, then pair using the code shown in the Serial Monitor (115200).
 
-Settings you might change (LED count, button type, pins, brightness cap, effect speeds, how heavy the snow is) are at the top of the sketch.
+## Tuning
+
+Settings are at the top of the sketch:
+
+| Setting | What it does |
+| --- | --- |
+| `DARK_BELOW`, `BRIGHT_ABOVE` | When the room counts as dark. The Serial Monitor prints the light reading every 30 seconds: note it with the room dark and lit, and set these between the two. |
+| `NIGHT_DIM` | Brightness in the dark (0.2 = 20%). Set `AUTO_DIM` to `false` to turn dimming off. |
+| `CHIME_ON_FLASH`, `CHIME_ON_SNOW`, `QUIET_WHEN_DARK` | Which alerts chime, and whether to stay quiet in the dark |
+| `TEMP_OFFSET_C` | Corrects the temperature if it reads high, e.g. `-1.5` |
+| `SNOW_FLAKE_CHANCE` | How heavy the snowfall looks |
+| `MAX_BRIGHTNESS`, `BREATHE_PERIOD_MS`, `FLASH_PERIOD_MS` | Overall brightness cap and effect speeds |
 
 The full step-by-step build guide is here: https://claude.ai/artifact/JP56j1v8CSir5pfY2mv5Uu

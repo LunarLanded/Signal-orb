@@ -1,26 +1,33 @@
 // Signal Orb — a Matter-connected glowing orb for home automation alerts.
 //
-// It shows up in your home app as three things:
-//   1. "Orb"         – a color light. Pick any color and brightness.
-//   2. "Orb Breathe" – a switch. When on, the orb slowly fades in and out.
-//   3. "Orb Flash"   – a switch. When on, the orb pulses quickly (wins over the others).
-//   4. "Orb Snow"    – a switch. When on, white snowflakes twinkle over a soft glow
-//                      of the orb's color (wins over Breathe).
+// It shows up in your home app as:
+//   "Orb"             – a color light. Pick any color and brightness.
+//   "Orb Breathe"     – a switch. When on, the orb slowly fades in and out.
+//   "Orb Snow"        – a switch. When on, white snowflakes twinkle over a soft glow
+//                       of the orb's color (wins over Breathe). Plays a soft chime.
+//   "Orb Flash"       – a switch. When on, the orb pulses quickly (wins over the others).
+//                       Plays the "powder alarm" chime.
+//   "Orb Temperature" – the room temperature.
+//   "Orb Humidity"    – the room humidity.
 //
 // Button on top:
-//   - Short press:   dismiss — turns the orb and both effect switches off.
+//   - Short press:   dismiss — turns the orb and all its effects off.
 //                    Your home app sees this, so automations can react to it.
 //   - Hold 10 sec:   forget the pairing so it can be added to a home app again.
 //
+// Light sensor: when the room is dark, the orb dims itself and stays quiet (no chimes).
+//
 // Before it's paired, the orb slowly breathes white.
 //
-// Parts:  Seeed Studio XIAO ESP32-C6, Grove RGB LED Ring (16 LEDs), Grove Button
-//         (any ESP32-C6 board and WS2812-style ring work too; see the settings below)
+// Parts:  Seeed Studio XIAO ESP32-C6, Grove RGB LED Ring (16 LEDs), Grove Button,
+//         Grove Light Sensor, Grove Passive Buzzer, Grove Temperature & Humidity Sensor (SHT40)
+//         The sensors and buzzer are optional: the orb works fine without them.
 // Needs:  "esp32" boards package by Espressif, version 4.0.0 or newer
 //         "Adafruit NeoPixel" library
 //         Tools > Partition Scheme > "Matter"
 
 #include <Arduino.h>
+#include <Wire.h>
 #include <Matter.h>
 #include <Preferences.h>
 #include <Adafruit_NeoPixel.h>
@@ -48,12 +55,33 @@ const uint32_t RESET_HOLD_MS     = 10000; // how long to hold the button to forg
 const uint8_t  SNOW_FLAKE_CHANCE = 6;     // 0-100: how often a new snowflake appears. Higher = heavier snow.
 const float    SNOW_GLOW_LEVEL   = 0.35f; // how bright the orb's color glows behind the snowflakes
 
+// Light sensor (auto-dim at night)
+#define LIGHT_SENSOR_PIN  A2     // same pin as D2
+const bool  AUTO_DIM        = true;
+const int   DARK_BELOW      = 300;   // 0-4095. Sensor reading that counts as "dark".
+const int   BRIGHT_ABOVE    = 500;   // reading that counts as "light again" (a gap stops flickering back and forth)
+const float NIGHT_DIM       = 0.2f;  // how bright the orb is in the dark, 0-1 (0.2 = 20%)
+// Tip: the Serial Monitor prints the light reading every 30 seconds, so you can pick
+// DARK_BELOW and BRIGHT_ABOVE for your room.
+
+// Buzzer (chimes)
+#define BUZZER_PIN        D3
+const bool CHIME_ON_FLASH   = true;  // powder alarm chime when "Orb Flash" turns on
+const bool CHIME_ON_SNOW    = true;  // soft chime when "Orb Snow" turns on
+const bool QUIET_WHEN_DARK  = true;  // no chimes while the room is dark
+
+// Temperature & humidity sensor (SHT40, on SDA = D4 and SCL = D5)
+const uint32_t SENSOR_EVERY_MS = 30000;  // how often to measure
+const float    TEMP_OFFSET_C   = 0.0f;   // correction if it reads high from the board's warmth, e.g. -1.5
+
 // ---------- Matter devices ----------
 
 MatterColorLight orbLight;
 MatterOnOffPlugin breatheSwitch;
 MatterOnOffPlugin flashSwitch;
 MatterOnOffPlugin snowSwitch;
+MatterTemperatureSensor tempSensor;
+MatterHumiditySensor humiditySensor;
 
 Adafruit_NeoPixel ring(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 MatterButton button;
@@ -61,6 +89,124 @@ Preferences prefs;
 
 // Saving happens in loop() so the Matter background task never waits on flash storage.
 volatile bool needSave = false;
+
+// Chimes are requested from the Matter background task and played from loop().
+volatile bool wantPowderChime = false;
+volatile bool wantSnowChime = false;
+bool setupDone = false;  // no chimes while restoring the last state at power-up
+
+float dimLevel = 1.0f;   // 1 = full brightness, lower when the room is dark
+bool  roomIsDark = false;
+bool  haveTempSensor = false;
+
+// A tune is a list of notes. Defined up here, before any functions, so Arduino's
+// automatic setup of the sketch can find it.
+struct Note { uint16_t freq; uint16_t ms; };  // freq 0 = a pause; ms 0 = end of tune
+
+// ---------- Light sensor ----------
+
+float lightAverage = 2048;
+
+void updateLightSensor() {
+  static uint32_t lastRead = 0;
+  if (millis() - lastRead < 100) return;  // 10 readings a second
+  lastRead = millis();
+
+  // Average out quick changes like a shadow passing by.
+  lightAverage = lightAverage * 0.95f + analogRead(LIGHT_SENSOR_PIN) * 0.05f;
+  if (!roomIsDark && lightAverage < DARK_BELOW) roomIsDark = true;
+  if (roomIsDark && lightAverage > BRIGHT_ABOVE) roomIsDark = false;
+
+  // Ease toward the new brightness instead of jumping.
+  float target = (AUTO_DIM && roomIsDark) ? NIGHT_DIM : 1.0f;
+  dimLevel += (target - dimLevel) * 0.05f;
+}
+
+// ---------- Buzzer ----------
+
+const Note POWDER_CHIME[] = {                // rising "everybody up!" — played twice
+  {1319, 110}, {1568, 110}, {2093, 260}, {0, 140},
+  {1319, 110}, {1568, 110}, {2093, 380}, {0, 0}
+};
+const Note SNOW_CHIME[] = {                  // soft high "ding... dong"
+  {1760, 160}, {0, 60}, {1319, 420}, {0, 0}
+};
+
+const Note *tune = nullptr;
+uint8_t  noteIndex = 0;
+uint32_t noteStarted = 0;
+
+void playCurrentNote() {
+  const Note &n = tune[noteIndex];
+  if (n.ms == 0) { noTone(BUZZER_PIN); tune = nullptr; return; }
+  if (n.freq) tone(BUZZER_PIN, n.freq); else noTone(BUZZER_PIN);
+}
+
+void startChime(const Note *t) {
+  if (QUIET_WHEN_DARK && roomIsDark) return;
+  tune = t;
+  noteIndex = 0;
+  noteStarted = millis();
+  playCurrentNote();
+}
+
+void updateChime() {
+  if (wantPowderChime) { wantPowderChime = false; startChime(POWDER_CHIME); }
+  if (wantSnowChime)   { wantSnowChime = false;   startChime(SNOW_CHIME); }
+  if (!tune) return;
+  if (millis() - noteStarted >= tune[noteIndex].ms) {
+    noteIndex++;
+    noteStarted = millis();
+    playCurrentNote();
+  }
+}
+
+// ---------- Temperature & humidity (SHT40) ----------
+
+const uint8_t SHT40_ADDRESS = 0x44;
+
+uint8_t sht40Checksum(const uint8_t *data) {
+  uint8_t crc = 0xFF;
+  for (int i = 0; i < 2; i++) {
+    crc ^= data[i];
+    for (int b = 0; b < 8; b++) crc = (crc & 0x80) ? (crc << 1) ^ 0x31 : (crc << 1);
+  }
+  return crc;
+}
+
+bool readSHT40(float &tempC, float &humidity) {
+  Wire.beginTransmission(SHT40_ADDRESS);
+  Wire.write(0xFD);                       // "measure now, high accuracy"
+  if (Wire.endTransmission() != 0) return false;
+  delay(10);                              // the sensor needs about 9 ms
+  if (Wire.requestFrom((uint16_t)SHT40_ADDRESS, (size_t)6) != 6) return false;
+  uint8_t d[6];
+  for (int i = 0; i < 6; i++) d[i] = Wire.read();
+  if (sht40Checksum(d) != d[2] || sht40Checksum(d + 3) != d[5]) return false;
+
+  tempC = -45.0f + 175.0f * ((d[0] << 8) | d[1]) / 65535.0f + TEMP_OFFSET_C;
+  humidity = -6.0f + 125.0f * ((d[3] << 8) | d[4]) / 65535.0f;
+  humidity = constrain(humidity, 0.0f, 100.0f);
+  return true;
+}
+
+void updateTempSensor(bool force) {   // force = measure right now
+  static uint32_t lastRead = 0;
+  if (!force && millis() - lastRead < SENSOR_EVERY_MS) return;
+  lastRead = millis();
+
+  Serial.printf("Light sensor reading: %d (%s)\r\n", (int)lightAverage, roomIsDark ? "dark" : "light");
+
+  float t, h;
+  if (readSHT40(t, h)) {
+    haveTempSensor = true;
+    tempSensor.setTemperature(t);
+    humiditySensor.setHumidity(h);
+    Serial.printf("Temperature %.1f C, humidity %.0f%%\r\n", t, h);
+  } else if (haveTempSensor || force) {
+    Serial.println("Temperature sensor not responding (check its wiring)");
+  }
+}
 
 // ---------- Helpers ----------
 
@@ -190,15 +336,29 @@ void setup() {
     return true;
   });
   flashSwitch.onChange([](bool on) {
+    static bool wasOn = false;
     Serial.printf("Flash %s\r\n", on ? "on" : "off");
+    if (on && !wasOn && setupDone && CHIME_ON_FLASH) wantPowderChime = true;
+    wasOn = on;
     needSave = true;
     return true;
   });
   snowSwitch.onChange([](bool on) {
+    static bool wasOn = false;
     Serial.printf("Snow %s\r\n", on ? "on" : "off");
+    if (on && !wasOn && setupDone && CHIME_ON_SNOW) wantSnowChime = true;
+    wasOn = on;
     needSave = true;
     return true;
   });
+
+  // Sensors. These still show up in the home app if the parts aren't connected;
+  // they just won't update.
+  pinMode(BUZZER_PIN, OUTPUT);
+  lightAverage = analogRead(LIGHT_SENSOR_PIN);
+  Wire.begin();  // SDA = D4, SCL = D5
+  tempSensor.begin(20.0);
+  humiditySensor.begin(40.0);
 
   Matter.setVendorName("DIY");
   Matter.setProductName("Signal Orb");
@@ -215,6 +375,9 @@ void setup() {
   breatheSwitch.updateAccessory();
   flashSwitch.updateAccessory();
   snowSwitch.updateAccessory();
+
+  updateTempSensor(true);  // first reading right away
+  setupDone = true;
 }
 
 // ---------- Loop ----------
@@ -243,6 +406,10 @@ void loop() {
     saveState();
   }
 
+  updateLightSensor();
+  updateChime();
+  updateTempSensor(false);
+
   // Redraw about 50 times a second.
   static uint32_t lastDraw = 0;
   uint32_t now = millis();
@@ -260,6 +427,9 @@ void loop() {
   }
 
   espRgbColor_t c = orbLight.getColorRGB();  // already includes the brightness set in the app
+  c.r *= dimLevel;  // softer when the room is dark (light sensor)
+  c.g *= dimLevel;
+  c.b *= dimLevel;
   float level = 1.0f;
   if (flashSwitch.getOnOff()) {
     level = flashLevel(now, FLASH_PERIOD_MS);
