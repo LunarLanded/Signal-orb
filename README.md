@@ -18,6 +18,8 @@ It also looks after itself:
 
 The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works.
 
+**New here? Start with the [Build Guide](BUILD_GUIDE.md)** for step-by-step instructions.
+
 ## Parts
 
 All the electronics come from one order at Seeed Studio. The globe is a standard ceiling-light globe you can pick up at a hardware store. Prices as of November 2026.
@@ -99,4 +101,4 @@ Settings are at the top of the sketch:
 | `SNOW_FLAKE_CHANCE` | How heavy the snowfall looks |
 | `MAX_BRIGHTNESS`, `BREATHE_PERIOD_MS`, `FLASH_PERIOD_MS` | Overall brightness cap and effect speeds |
 
-The full step-by-step build guide is here: https://claude.ai/artifact/JP56j1v8CSir5pfY2mv5Uu
+The full step-by-step instructions, with assembly tips and troubleshooting, are in the **[Build Guide](BUILD_GUIDE.md)**.
