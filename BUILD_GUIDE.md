@@ -84,7 +84,7 @@ You load the code once with the free Arduino IDE. It takes about 20 minutes the 
 7. Plug the board in with USB, pick its port under **Tools > Port**, and click **Upload** (the right-arrow button).
 8. Open **Tools > Serial Monitor** and set it to **115200**. Press the board's tiny RESET button. You should see a pairing code, a temperature reading and a light reading, and the ring should breathe soft white.
 
-If the upload won't start, hold the board's BOOT button while plugging it in, then try again.
+If the upload won't start and you see "No serial data received", hold the board's **B** (BOOT) button, plug in the USB cable (or tap **R**), let go of **B**, and click Upload again. Press **R** when it finishes. More fixes are under Troubleshooting.
 
 ## Adding it to your home app
 
@@ -182,10 +182,12 @@ To use the dismiss button, add an automation that runs when **Orb** turns off, f
 | Ring stays dark | Check the ring's yellow wire goes to D0 and its red wire to 5V |
 | No pairing code in Serial Monitor | Speed must be 115200; press RESET after opening it |
 | Pairing fails partway | Move closer to the hub; hold the button 10 seconds to reset, then try again |
-| Upload says it can't connect | Hold BOOT while plugging in, then upload |
+| Upload fails with "Failed to connect to ESP32-C6: No serial data received" | Hold the board's **B** (BOOT) button, plug in the USB cable (or tap **R**), let go of **B**, then click Upload. Press **R** afterwards to start the code. Still failing? Try a different USB cable (many only carry power), pick the right port under Tools > Port, set Tools > Upload Speed to 115200, and plug straight into the computer rather than a hub. |
+| Upload still fails with the parts connected | Try the bare board on its own. If that uploads, look for solder or a stray wire strand joining 3V3 to GND. |
 | Removed it from the app and want to re-add | Hold the button 10 seconds until it blinks white three times |
 | Button does nothing, or acts pressed all the time | Check its yellow wire is on D1 and red on 3V3. Using a plain push button? Set `BUTTON_IS_GROVE` to `false`. |
 | Orb dims at the wrong times | The Serial Monitor prints the light reading every 30 seconds. Note it with the room dark and lit, then set `DARK_BELOW` and `BRIGHT_ABOVE` between the two. Set `AUTO_DIM` to `false` to turn dimming off. |
-| No chimes | Check the buzzer's yellow wire is on D3, and that the room isn't reading as dark. Set `QUIET_WHEN_DARK` to `false` to always chime. |
+| No chimes | Check the buzzer's yellow wire is on D3, that `USE_BUZZER` is `true`, and that the room isn't reading as dark. Set `QUIET_WHEN_DARK` to `false` to always chime. |
+| Orb Temperature and Orb Humidity still show after turning the sensor off | Apple Home can hold on to them. Remove the orb from the Home app, hold its button 10 seconds until it blinks white three times, then add it again. |
 | "Temperature sensor not responding" | Check the sensor's yellow wire is on D5 and white on D4; swapping them is the usual mistake |
 | Temperature reads a degree or two high | Move the sensor away from the board, or set `TEMP_OFFSET_C` to a correction like `-1.5` |
