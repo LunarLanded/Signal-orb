@@ -124,4 +124,4 @@ The full step-by-step instructions, with assembly tips and troubleshooting, are 
 
 ## License
 
-Free to use under the [MIT License](LICENSE). Copyright (c) 2026 Fodo Doto Studio. You can use, change, share or sell this project, as long as you keep the copyright and license notice.
+Free to use under the [MIT License](LICENSE). Copyright (c) 2026 [Fodo Doto Studio](https://fododoto.com) ([GitHub](https://github.com/LunarLanded)). You can use, change, share or sell this project, as long as you keep the copyright and license notice.
