@@ -62,13 +62,13 @@ const bool USE_TEMP_SENSOR  = true;  // false = no temperature or humidity; "Orb
 const uint32_t BREATHE_PERIOD_MS = 4000;  // one slow in-and-out
 const uint32_t FLASH_PERIOD_MS   = 700;   // one quick pulse
 const uint32_t RESET_HOLD_MS     = 10000; // how long to hold the button to forget pairing
+const uint8_t  SNOW_FLAKE_CHANCE = 6;     // 0-100: how often a new snowflake appears. Higher = heavier snow.
+const float    SNOW_GLOW_LEVEL   = 0.35f; // how bright the orb's color glows behind the snowflakes
 
 // Forget the pairing without the button: change this to any other number and upload.
 // The orb forgets its pairing once, the first time it starts with the new number,
 // and is then ready to add to your home app again. Leave the number as it is after that.
 const int PAIRING_RESET_NUMBER = 0;
-const uint8_t  SNOW_FLAKE_CHANCE = 6;     // 0-100: how often a new snowflake appears. Higher = heavier snow.
-const float    SNOW_GLOW_LEVEL   = 0.35f; // how bright the orb's color glows behind the snowflakes
 
 // Light sensor (auto-dim at night)
 #define LIGHT_SENSOR_PIN  A2     // same pin as D2

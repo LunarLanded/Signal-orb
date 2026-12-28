@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 680" width="820" height="680" font-family="Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Signal Orb wiring diagram</title>
+  <desc id="d">How the five Grove parts connect to the XIAO ESP32-C6. Yellow signal wires: LED ring to D0, button to D1, light sensor to D2, buzzer to D3, temperature sensor to D5, and the temperature sensor's white wire to D4. The LED ring's red wire goes to 5V. All other red wires are twisted together and go to 3V3. All black wires are twisted together and go to GND.</desc>
+
+  <!-- Own light card so wire colors read in light and dark mode -->
+  <rect x="0" y="0" width="820" height="680" rx="14" fill="#ffffff"/>
+
+  <style>
+    .w { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    .halo { fill: none; stroke: #ffffff; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+    .red { stroke: #d32f2f; }
+    .blk { stroke: #263238; }
+    .yel { stroke: #e3a700; }
+    .wht { stroke: #b0b7bd; }
+    .part { fill: #eef4fb; stroke: #8aa6c1; stroke-width: 1.5; }
+    .pname { font-size: 15px; font-weight: 600; fill: #1f2d3a; }
+    .psub { font-size: 11.5px; fill: #5b6b7a; }
+    .pin { font-size: 13px; font-weight: 700; fill: #ffffff; }
+    .pin-dim { font-size: 12px; fill: #7f93a6; }
+    .note { font-size: 12.5px; fill: #37474f; }
+    .warn { font-size: 12.5px; font-weight: 700; fill: #c62828; }
+    .dot { stroke: #ffffff; stroke-width: 2; }
+  </style>
+
+  <!-- ===== Shared power groups (left) ===== -->
+  <!-- 3V3 group rail -->
+  <path class="w red" d="M60 405 V70 H740 V290 H640"/>
+  <!-- GND group rail -->
+  <path class="halo" d="M90 425 V95 H710 V240 H640"/>
+  <path class="w blk" d="M90 425 V95 H710 V240 H640"/>
+
+  <!-- LED ring red to 5V (its own wire) -->
+  <path class="halo" d="M300 172 V120 H680 V190 H640"/>
+  <path class="w red" d="M300 172 V120 H680 V190 H640"/>
+
+  <!-- ===== Red and black wires from each part to the groups ===== -->
+  <!-- LED ring black -->
+  <path class="halo" d="M150 198 H90"/><path class="w blk" d="M150 198 H90"/>
+  <!-- Button -->
+  <path class="halo" d="M150 232 H60"/><path class="w red" d="M150 232 H60"/>
+  <path class="halo" d="M150 248 H90"/><path class="w blk" d="M150 248 H90"/>
+  <!-- Light sensor -->
+  <path class="halo" d="M150 282 H60"/><path class="w red" d="M150 282 H60"/>
+  <path class="halo" d="M150 298 H90"/><path class="w blk" d="M150 298 H90"/>
+  <!-- Buzzer -->
+  <path class="halo" d="M150 332 H60"/><path class="w red" d="M150 332 H60"/>
+  <path class="halo" d="M150 348 H90"/><path class="w blk" d="M150 348 H90"/>
+  <!-- Temperature sensor -->
+  <path class="halo" d="M150 405 H60"/><path class="w red" d="M150 405 H60"/>
+  <path class="halo" d="M150 425 H90"/><path class="w blk" d="M150 425 H90"/>
+
+  <!-- Junction dots: where wires join a group -->
+  <g class="dot">
+    <circle cx="60" cy="232" r="6" fill="#d32f2f"/>
+    <circle cx="60" cy="282" r="6" fill="#d32f2f"/>
+    <circle cx="60" cy="332" r="6" fill="#d32f2f"/>
+    <circle cx="60" cy="405" r="6" fill="#d32f2f"/>
+    <circle cx="90" cy="198" r="6" fill="#263238"/>
+    <circle cx="90" cy="248" r="6" fill="#263238"/>
+    <circle cx="90" cy="298" r="6" fill="#263238"/>
+    <circle cx="90" cy="348" r="6" fill="#263238"/>
+    <circle cx="90" cy="425" r="6" fill="#263238"/>
+  </g>
+
+  <!-- ===== Signal wires (parts to left side of board) ===== -->
+  <path class="w yel" d="M330 190 H520"/>
+  <path class="w yel" d="M330 240 H520"/>
+  <path class="w yel" d="M330 290 H520"/>
+  <path class="w yel" d="M330 340 H520"/>
+  <path class="w wht" d="M330 390 H520"/>
+  <path class="w yel" d="M330 440 H520"/>
+
+  <!-- ===== Parts ===== -->
+  <rect class="part" x="150" y="172" width="180" height="36" rx="7"/>
+  <text class="pname" x="162" y="195">LED ring</text>
+  <text class="psub" x="236" y="195">16 LEDs</text>
+
+  <rect class="part" x="150" y="222" width="180" height="36" rx="7"/>
+  <text class="pname" x="162" y="245">Button</text>
+
+  <rect class="part" x="150" y="272" width="180" height="36" rx="7"/>
+  <text class="pname" x="162" y="295">Light sensor</text>
+
+  <rect class="part" x="150" y="322" width="180" height="36" rx="7"/>
+  <text class="pname" x="162" y="345">Buzzer</text>
+
+  <rect class="part" x="150" y="372" width="180" height="86" rx="7"/>
+  <text class="pname" x="162" y="410">Temperature &amp;</text>
+  <text class="pname" x="162" y="429">humidity sensor</text>
+  <text class="psub" x="162" y="447">SHT40</text>
+
+  <!-- ===== Board ===== -->
+  <rect x="555" y="134" width="50" height="22" rx="5" fill="#9aa5ae"/>
+  <rect x="520" y="150" width="120" height="410" rx="10" fill="#1d3b53"/>
+  <text x="580" y="530" font-size="12" font-weight="700" fill="#cfe0ee" text-anchor="middle">XIAO</text>
+  <text x="580" y="546" font-size="12" font-weight="700" fill="#cfe0ee" text-anchor="middle">ESP32-C6</text>
+
+  <!-- Left pins -->
+  <g fill="#d4a017">
+    <circle cx="520" cy="190" r="7"/><circle cx="520" cy="240" r="7"/><circle cx="520" cy="290" r="7"/>
+    <circle cx="520" cy="340" r="7"/><circle cx="520" cy="390" r="7"/><circle cx="520" cy="440" r="7"/>
+    <circle cx="520" cy="490" r="7" fill="#6b7d8c"/>
+  </g>
+  <text class="pin" x="534" y="195">D0</text>
+  <text class="pin" x="534" y="245">D1</text>
+  <text class="pin" x="534" y="295">D2</text>
+  <text class="pin" x="534" y="345">D3</text>
+  <text class="pin" x="534" y="395">D4</text>
+  <text class="pin" x="534" y="445">D5</text>
+  <text class="pin-dim" x="534" y="495">D6</text>
+
+  <!-- Right pins -->
+  <g fill="#d4a017">
+    <circle cx="640" cy="190" r="7"/><circle cx="640" cy="240" r="7"/><circle cx="640" cy="290" r="7"/>
+  </g>
+  <g fill="#6b7d8c">
+    <circle cx="640" cy="340" r="7"/><circle cx="640" cy="390" r="7"/><circle cx="640" cy="440" r="7"/><circle cx="640" cy="490" r="7"/>
+  </g>
+  <text class="pin" x="626" y="195" text-anchor="end">5V</text>
+  <text class="pin" x="626" y="245" text-anchor="end">GND</text>
+  <text class="pin" x="626" y="295" text-anchor="end">3V3</text>
+  <text class="pin-dim" x="626" y="345" text-anchor="end">D10</text>
+  <text class="pin-dim" x="626" y="395" text-anchor="end">D9</text>
+  <text class="pin-dim" x="626" y="445" text-anchor="end">D8</text>
+  <text class="pin-dim" x="626" y="495" text-anchor="end">D7</text>
+
+  <!-- ===== Callouts ===== -->
+  <text class="warn" x="420" y="112" text-anchor="middle">LED ring only → 5V</text>
+  <text class="note" x="420" y="62" text-anchor="middle">All other red wires, twisted together → 3V3</text>
+  <text class="note" x="420" y="88" text-anchor="middle">All black wires, twisted together → GND</text>
+
+  <text class="note" x="30" y="458">Twist each color's</text>
+  <text class="note" x="30" y="474">wires together and</text>
+  <text class="note" x="30" y="490">solder to one pin</text>
+
+  <!-- ===== Legend ===== -->
+  <line x1="30" y1="588" x2="790" y2="588" stroke="#dfe5ea" stroke-width="1"/>
+  <path class="w yel" d="M40 618 H80"/><text class="note" x="90" y="622">Yellow: signal</text>
+  <path class="w wht" d="M220 618 H260"/><text class="note" x="270" y="622">White: data (temp sensor only)</text>
+  <path class="w red" d="M480 618 H520"/><text class="note" x="530" y="622">Red: power</text>
+  <path class="w blk" d="M640 618 H680"/><text class="note" x="690" y="622">Black: ground</text>
+  <text class="note" x="40" y="654">Every Grove cable has four wires. Tape off any white wire not shown here. Gray pins are unused.</text>
+</svg>
