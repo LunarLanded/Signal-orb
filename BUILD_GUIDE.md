@@ -24,7 +24,17 @@ The button on top has two jobs:
 
 When the room is dark, the orb dims to 20% and skips its chimes, so a 3 a.m. snow alert won't wake anyone. Before it is paired, the orb slowly breathes a soft white. After a power cut, it comes back doing whatever it was doing.
 
-The light sensor, buzzer and temperature sensor are optional. Leave any of them out and everything else still works. To turn the buzzer or the temperature sensor off in the code as well, change `USE_BUZZER` or `USE_TEMP_SENSOR` near the top of `SignalOrb.ino` from `true` to `false`.
+The light sensor, buzzer and temperature sensor are optional. Leave any of them out and everything else still works.
+
+To turn a part off in the code as well, open `SignalOrb.ino` and find **Parts you have** at the top of the settings. Change the part's line from `true` to `false`, then upload again:
+
+```cpp
+const bool USE_LIGHT_SENSOR = true;  // false = no auto-dimming at night; chimes play any time
+const bool USE_BUZZER       = true;  // false = no chimes at all
+const bool USE_TEMP_SENSOR  = true;  // false = no temperature or humidity
+```
+
+Turning off the temperature sensor also removes Orb Temperature and Orb Humidity from your home app.
 
 ## Parts list
 
@@ -96,6 +106,18 @@ You need a Matter hub at home already: an Apple TV or HomePod, a Google Nest hub
 4. Give the controls names and put them in a room. The ring goes dark once pairing finishes (the orb starts out off).
 
 Apple Home and Home Assistant take homemade devices most easily. Google Home asks for a one-time free setup step in its developer console before it accepts homemade Matter devices; search for "Google Home developer console Matter test device" if you use Google.
+
+## Starting over with pairing
+
+If pairing fails partway, you want to move the orb to a different home app, or its controls stop responding, you can wipe its pairing and add it again.
+
+1. **Remove the orb from your home app first.** In Apple Home, long-press any of the orb's controls, scroll down, and choose **Remove Accessory**. Doing this first stops the app from holding on to a broken copy.
+2. **Make the orb forget its pairing,** in whichever of these three ways is easiest:
+    - **Button:** hold it for 10 seconds, until the orb blinks white three times.
+    - **Serial Monitor:** with the orb plugged into your computer, open **Tools > Serial Monitor** (set to 115200), type `forget` and press Enter.
+    - **Setting:** in `SignalOrb.ino`, change `PAIRING_RESET_NUMBER` to any other number (for example, from `0` to `1`) and upload. The orb forgets its pairing once, the first time it starts. Leave the new number in place afterwards; change it again only when you want another reset.
+3. The orb restarts and slowly breathes soft white, meaning it's ready to pair. The Serial Monitor shows the pairing code, and repeats it every 30 seconds. Type `code` to see it right away.
+4. **Add it again** as in the steps above. Then point your snow automations at the new controls, since the home app treats it as a new accessory.
 
 ## Putting it in the globe
 
@@ -184,7 +206,7 @@ To use the dismiss button, add an automation that runs when **Orb** turns off, f
 | Pairing fails partway | Move closer to the hub; hold the button 10 seconds to reset, then try again |
 | Upload fails with "Failed to connect to ESP32-C6: No serial data received" | Hold the board's **B** (BOOT) button, plug in the USB cable (or tap **R**), let go of **B**, then click Upload. Press **R** afterwards to start the code. Still failing? Try a different USB cable (many only carry power), pick the right port under Tools > Port, set Tools > Upload Speed to 115200, and plug straight into the computer rather than a hub. |
 | Upload still fails with the parts connected | Try the bare board on its own. If that uploads, look for solder or a stray wire strand joining 3V3 to GND. |
-| Removed it from the app and want to re-add | Hold the button 10 seconds until it blinks white three times |
+| Removed it from the app and want to re-add, or pairing is stuck | See Starting over with pairing: hold the button 10 seconds, type `forget` in the Serial Monitor, or change `PAIRING_RESET_NUMBER` and upload |
 | Button does nothing, or acts pressed all the time | Check its yellow wire is on D1 and red on 3V3. Using a plain push button? Set `BUTTON_IS_GROVE` to `false`. |
 | Orb dims at the wrong times | The Serial Monitor prints the light reading every 30 seconds. Note it with the room dark and lit, then set `DARK_BELOW` and `BRIGHT_ABOVE` between the two. Set `AUTO_DIM` to `false` to turn dimming off. |
 | No chimes | Check the buzzer's yellow wire is on D3, that `USE_BUZZER` is `true`, and that the room isn't reading as dark. Set `QUIET_WHEN_DARK` to `false` to always chime. |

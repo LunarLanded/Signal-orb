@@ -16,7 +16,7 @@ It also looks after itself:
 - **Dismiss button.** A short press turns the orb and all its effects off, and your home app sees it. Holding it for 10 seconds forgets the pairing.
 - **Remembers.** After a power cut it comes back doing whatever it was doing.
 
-The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works. To remove the buzzer or the temperature sensor from the code too, set `USE_BUZZER` or `USE_TEMP_SENSOR` to `false` (see Tuning).
+The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works. To turn one off in the code too, set `USE_LIGHT_SENSOR`, `USE_BUZZER` or `USE_TEMP_SENSOR` to `false` under **Parts you have** at the top of the sketch's settings.
 
 **New here? Start with the [Build Guide](BUILD_GUIDE.md)** for step-by-step instructions.
 
@@ -88,6 +88,16 @@ Then six Apple Home automations (Home app → + → Add Automation → A Sensor 
 
 When several are on, the orb shows the most urgent (Flash, then Snow, then Breathe). Snow Coming stays on 3 hours after the snow ends, so its turn-off automation clears everything at the end of a storm. Automations need an Apple home hub (Apple TV or HomePod). In Apple Home, the effect switches appear as outlets.
 
+## Resetting the pairing
+
+Remove the orb from your home app first, then make it forget its pairing in any of these ways:
+
+- Hold the button for 10 seconds, until it blinks white three times.
+- Type `forget` in the Serial Monitor (115200) and press Enter.
+- Change `PAIRING_RESET_NUMBER` in the sketch to any other number and upload. It resets once, the first time it starts.
+
+It then breathes soft white and prints its pairing code (type `code` to see it again). Full steps are in the build guide.
+
 ## Tuning
 
 Settings are at the top of the sketch:
@@ -96,9 +106,11 @@ Settings are at the top of the sketch:
 | --- | --- |
 | `DARK_BELOW`, `BRIGHT_ABOVE` | When the room counts as dark. The Serial Monitor prints the light reading every 30 seconds: note it with the room dark and lit, and set these between the two. |
 | `NIGHT_DIM` | Brightness in the dark (0.2 = 20%). Set `AUTO_DIM` to `false` to turn dimming off. |
+| `USE_LIGHT_SENSOR` | `false` turns the light sensor off: no auto-dimming at night, and chimes play any time |
 | `USE_BUZZER` | `false` turns the buzzer off completely: no chimes |
 | `USE_TEMP_SENSOR` | `false` turns the temperature & humidity sensor off completely, and leaves Orb Temperature and Orb Humidity out of your home app |
 | `CHIME_ON_FLASH`, `CHIME_ON_SNOW`, `QUIET_WHEN_DARK` | Which alerts chime, and whether to stay quiet in the dark |
+| `PAIRING_RESET_NUMBER` | Change to any other number and upload to make the orb forget its pairing once |
 | `TEMP_OFFSET_C` | Corrects the temperature if it reads high, e.g. `-1.5` |
 | `SNOW_FLAKE_CHANCE` | How heavy the snowfall looks |
 | `MAX_BRIGHTNESS`, `BREATHE_PERIOD_MS`, `FLASH_PERIOD_MS` | Overall brightness cap and effect speeds |
