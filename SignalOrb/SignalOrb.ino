@@ -1,4 +1,5 @@
 // Signal Orb — a Matter-connected glowing orb for home automation alerts.
+// Copyright (c) 2026 Fodo Doto Studio. MIT License; see LICENSE.
 //
 // It shows up in your home app as:
 //   "Orb"             – a color light. Pick any color and brightness.
