@@ -121,3 +121,7 @@ Settings are at the top of the sketch. The three `USE_` switches come first, und
 | `MAX_BRIGHTNESS`, `BREATHE_PERIOD_MS`, `FLASH_PERIOD_MS` | Overall brightness cap and effect speeds |
 
 The full step-by-step instructions, with assembly tips and troubleshooting, are in the **[Build Guide](BUILD_GUIDE.md)**.
+
+## License
+
+Free to use under the [MIT License](LICENSE). Copyright (c) 2026 Fodo Doto Studio. You can use, change, share or sell this project, as long as you keep the copyright and license notice.
