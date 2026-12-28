@@ -14,6 +14,8 @@
 //   - Short press:   dismiss — turns the orb and all its effects off.
 //                    Your home app sees this, so automations can react to it.
 //   - Hold 10 sec:   forget the pairing so it can be added to a home app again.
+//                    (No button? Type "forget" in the Serial Monitor, or change
+//                    PAIRING_RESET_NUMBER in the settings and upload.)
 //
 // Light sensor: when the room is dark, the orb dims itself and stays quiet (no chimes).
 //
@@ -22,8 +24,7 @@
 // Parts:  Seeed Studio XIAO ESP32-C6, Grove RGB LED Ring (16 LEDs), Grove Button,
 //         Grove Light Sensor, Grove Passive Buzzer, Grove Temperature & Humidity Sensor (SHT40)
 //         The sensors and buzzer are optional: the orb works fine without them.
-//         To leave out the buzzer or the temperature sensor completely, set USE_BUZZER
-//         or USE_TEMP_SENSOR to false in the settings below.
+//         To turn any of them off, see "Parts you have" at the top of the settings below.
 // Needs:  "esp32" boards package by Espressif, version 4.0.0 or newer
 //         "Adafruit NeoPixel" library
 //         Tools > Partition Scheme > "Matter"
@@ -35,6 +36,13 @@
 #include <Adafruit_NeoPixel.h>
 
 // ---------- Settings you may want to change ----------
+
+// Parts you have. Set any of these to false to turn that part off.
+// You don't need to unplug it: a turned-off part is simply ignored.
+const bool USE_LIGHT_SENSOR = true;  // false = no auto-dimming at night; chimes play any time
+const bool USE_BUZZER       = true;  // false = no chimes at all
+const bool USE_TEMP_SENSOR  = true;  // false = no temperature or humidity; "Orb Temperature" and
+                                     // "Orb Humidity" are left out of your home app
 
 #define LED_PIN        D0    // data wire of the LED ring
 #define LED_COUNT      16    // how many LEDs are on your ring (Grove 16-LED ring: 16)
@@ -54,6 +62,11 @@
 const uint32_t BREATHE_PERIOD_MS = 4000;  // one slow in-and-out
 const uint32_t FLASH_PERIOD_MS   = 700;   // one quick pulse
 const uint32_t RESET_HOLD_MS     = 10000; // how long to hold the button to forget pairing
+
+// Forget the pairing without the button: change this to any other number and upload.
+// The orb forgets its pairing once, the first time it starts with the new number,
+// and is then ready to add to your home app again. Leave the number as it is after that.
+const int PAIRING_RESET_NUMBER = 0;
 const uint8_t  SNOW_FLAKE_CHANCE = 6;     // 0-100: how often a new snowflake appears. Higher = heavier snow.
 const float    SNOW_GLOW_LEVEL   = 0.35f; // how bright the orb's color glows behind the snowflakes
 
@@ -67,15 +80,12 @@ const float NIGHT_DIM       = 0.2f;  // how bright the orb is in the dark, 0-1 (
 // DARK_BELOW and BRIGHT_ABOVE for your room.
 
 // Buzzer (chimes)
-const bool USE_BUZZER       = true;  // false = no buzzer: the orb never chimes and D3 is left alone
 #define BUZZER_PIN        D3
 const bool CHIME_ON_FLASH   = true;  // powder alarm chime when "Orb Flash" turns on
 const bool CHIME_ON_SNOW    = true;  // soft chime when "Orb Snow" turns on
 const bool QUIET_WHEN_DARK  = true;  // no chimes while the room is dark
 
 // Temperature & humidity sensor (SHT40, on SDA = D4 and SCL = D5)
-const bool USE_TEMP_SENSOR  = true;  // false = no sensor: "Orb Temperature" and "Orb Humidity"
-                                     // are left out of your home app entirely
 const uint32_t SENSOR_EVERY_MS = 30000;  // how often to measure
 const float    TEMP_OFFSET_C   = 0.0f;   // correction if it reads high from the board's warmth, e.g. -1.5
 
@@ -113,6 +123,7 @@ struct Note { uint16_t freq; uint16_t ms; };  // freq 0 = a pause; ms 0 = end of
 float lightAverage = 2048;
 
 void updateLightSensor() {
+  if (!USE_LIGHT_SENSOR) return;  // stays at full brightness, never "dark"
   static uint32_t lastRead = 0;
   if (millis() - lastRead < 100) return;  // 10 readings a second
   lastRead = millis();
@@ -201,7 +212,9 @@ void updateTempSensor(bool force) {   // force = measure right now
   if (!force && millis() - lastRead < SENSOR_EVERY_MS) return;
   lastRead = millis();
 
-  Serial.printf("Light sensor reading: %d (%s)\r\n", (int)lightAverage, roomIsDark ? "dark" : "light");
+  if (USE_LIGHT_SENSOR) {
+    Serial.printf("Light sensor reading: %d (%s)\r\n", (int)lightAverage, roomIsDark ? "dark" : "light");
+  }
   if (!USE_TEMP_SENSOR) return;
 
   float t, h;
@@ -287,8 +300,8 @@ void dismiss() {
   needSave = true;
 }
 
-void forgetPairing() {
-  Serial.println("Button held: forgetting pairing");
+void forgetPairing(const char *why) {
+  Serial.printf("%s: forgetting pairing. Remove the orb from your home app too, then add it again.\r\n", why);
   for (int i = 0; i < 3; i++) {  // three white blinks so you know it worked
     showColor(255, 255, 255, 1.0f);
     delay(200);
@@ -296,6 +309,41 @@ void forgetPairing() {
     delay(200);
   }
   Matter.decommission();  // erases pairing and restarts
+}
+
+void printPairingCode() {
+  Serial.println("Not paired yet. Add it in your home app with this code:");
+  Serial.printf("  Pairing code: %s\r\n", Matter.getManualPairingCode().c_str());
+  Serial.printf("  QR code: %s\r\n", Matter.getOnboardingQRCodeUrl().c_str());
+}
+
+// Commands you can type in the Serial Monitor (115200), then press Enter:
+//   forget  – forget the pairing so it can be added again
+//   code    – show the pairing code again
+//   anything else – list these commands
+void checkSerialCommands() {
+  static String line;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch != '\n' && ch != '\r') {
+      if (line.length() < 40) line += ch;
+      continue;
+    }
+    line.trim();
+    line.toLowerCase();
+    if (line == "forget" || line == "reset") {
+      forgetPairing("Typed \"forget\"");
+    } else if (line == "code") {
+      if (Matter.isDeviceCommissioned()) {
+        Serial.println("Already paired. Type \"forget\" first to pair it again.");
+      } else {
+        printPairingCode();
+      }
+    } else if (line.length() > 0) {
+      Serial.println("Commands: forget (forget pairing), code (show pairing code)");
+    }
+    line = "";
+  }
 }
 
 // ---------- Setup ----------
@@ -361,7 +409,9 @@ void setup() {
 
   // Sensors. Turned-on sensors still show up in the home app if the part isn't
   // connected; they just won't update. Use the USE_ settings at the top to leave them out.
-  lightAverage = analogRead(LIGHT_SENSOR_PIN);
+  if (USE_LIGHT_SENSOR) {
+    lightAverage = analogRead(LIGHT_SENSOR_PIN);
+  }
   if (USE_BUZZER) {
     pinMode(BUZZER_PIN, OUTPUT);
   }
@@ -376,11 +426,19 @@ void setup() {
   Matter.setDeviceName("Signal Orb");
   Matter.begin();
 
-  if (!Matter.isDeviceCommissioned()) {
-    Serial.println("Not paired yet. Add it in your home app with this code:");
-    Serial.printf("  Pairing code: %s\r\n", Matter.getManualPairingCode().c_str());
-    Serial.printf("  QR code: %s\r\n", Matter.getOnboardingQRCodeUrl().c_str());
+  // One-time pairing reset from the PAIRING_RESET_NUMBER setting.
+  int lastResetNumber = prefs.getInt("resetNum", 0);
+  if (lastResetNumber != PAIRING_RESET_NUMBER) {
+    prefs.putInt("resetNum", PAIRING_RESET_NUMBER);  // saved first, so it only happens once
+    if (Matter.isDeviceCommissioned()) {
+      forgetPairing("PAIRING_RESET_NUMBER changed");  // restarts the orb
+    }
   }
+
+  if (!Matter.isDeviceCommissioned()) {
+    printPairingCode();
+  }
+  Serial.println("Type \"forget\" here and press Enter to reset the pairing at any time.");
 
   orbLight.updateAccessory();
   breatheSwitch.updateAccessory();
@@ -403,12 +461,22 @@ void loop() {
     matterRestartIfNoFabric();
   }
 
+  checkSerialCommands();
+
+  // While waiting to be paired, repeat the pairing code every 30 seconds,
+  // in case the Serial Monitor was opened late.
+  static uint32_t lastCodePrint = millis();
+  if (!Matter.isDeviceCommissioned() && millis() - lastCodePrint > 30000) {
+    lastCodePrint = millis();
+    printPairingCode();
+  }
+
   matterButtonEvent_t ev;
   while ((ev = button.poll()) != MATTER_BUTTON_NONE) {
     if (ev == MATTER_BUTTON_CLICK) {
       dismiss();
     } else if (ev == MATTER_BUTTON_LONG_HOLD) {
-      forgetPairing();
+      forgetPairing("Button held");
     }
   }
 
