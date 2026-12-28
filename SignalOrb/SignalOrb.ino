@@ -22,6 +22,8 @@
 // Parts:  Seeed Studio XIAO ESP32-C6, Grove RGB LED Ring (16 LEDs), Grove Button,
 //         Grove Light Sensor, Grove Passive Buzzer, Grove Temperature & Humidity Sensor (SHT40)
 //         The sensors and buzzer are optional: the orb works fine without them.
+//         To leave out the buzzer or the temperature sensor completely, set USE_BUZZER
+//         or USE_TEMP_SENSOR to false in the settings below.
 // Needs:  "esp32" boards package by Espressif, version 4.0.0 or newer
 //         "Adafruit NeoPixel" library
 //         Tools > Partition Scheme > "Matter"
@@ -65,12 +67,15 @@ const float NIGHT_DIM       = 0.2f;  // how bright the orb is in the dark, 0-1 (
 // DARK_BELOW and BRIGHT_ABOVE for your room.
 
 // Buzzer (chimes)
+const bool USE_BUZZER       = true;  // false = no buzzer: the orb never chimes and D3 is left alone
 #define BUZZER_PIN        D3
 const bool CHIME_ON_FLASH   = true;  // powder alarm chime when "Orb Flash" turns on
 const bool CHIME_ON_SNOW    = true;  // soft chime when "Orb Snow" turns on
 const bool QUIET_WHEN_DARK  = true;  // no chimes while the room is dark
 
 // Temperature & humidity sensor (SHT40, on SDA = D4 and SCL = D5)
+const bool USE_TEMP_SENSOR  = true;  // false = no sensor: "Orb Temperature" and "Orb Humidity"
+                                     // are left out of your home app entirely
 const uint32_t SENSOR_EVERY_MS = 30000;  // how often to measure
 const float    TEMP_OFFSET_C   = 0.0f;   // correction if it reads high from the board's warmth, e.g. -1.5
 
@@ -143,6 +148,7 @@ void playCurrentNote() {
 }
 
 void startChime(const Note *t) {
+  if (!USE_BUZZER) return;
   if (QUIET_WHEN_DARK && roomIsDark) return;
   tune = t;
   noteIndex = 0;
@@ -196,6 +202,7 @@ void updateTempSensor(bool force) {   // force = measure right now
   lastRead = millis();
 
   Serial.printf("Light sensor reading: %d (%s)\r\n", (int)lightAverage, roomIsDark ? "dark" : "light");
+  if (!USE_TEMP_SENSOR) return;
 
   float t, h;
   if (readSHT40(t, h)) {
@@ -352,13 +359,17 @@ void setup() {
     return true;
   });
 
-  // Sensors. These still show up in the home app if the parts aren't connected;
-  // they just won't update.
-  pinMode(BUZZER_PIN, OUTPUT);
+  // Sensors. Turned-on sensors still show up in the home app if the part isn't
+  // connected; they just won't update. Use the USE_ settings at the top to leave them out.
   lightAverage = analogRead(LIGHT_SENSOR_PIN);
-  Wire.begin();  // SDA = D4, SCL = D5
-  tempSensor.begin(20.0);
-  humiditySensor.begin(40.0);
+  if (USE_BUZZER) {
+    pinMode(BUZZER_PIN, OUTPUT);
+  }
+  if (USE_TEMP_SENSOR) {
+    Wire.begin();  // SDA = D4, SCL = D5
+    tempSensor.begin(20.0);
+    humiditySensor.begin(40.0);
+  }
 
   Matter.setVendorName("DIY");
   Matter.setProductName("Signal Orb");
