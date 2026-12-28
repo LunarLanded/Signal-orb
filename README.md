@@ -16,7 +16,7 @@ It also looks after itself:
 - **Dismiss button.** A short press turns the orb and all its effects off, and your home app sees it. Holding it for 10 seconds forgets the pairing.
 - **Remembers.** After a power cut it comes back doing whatever it was doing.
 
-The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works.
+The light sensor, buzzer and temperature sensor are optional. Leave any of them out and the rest still works. To remove the buzzer or the temperature sensor from the code too, set `USE_BUZZER` or `USE_TEMP_SENSOR` to `false` (see Tuning).
 
 **New here? Start with the [Build Guide](BUILD_GUIDE.md)** for step-by-step instructions.
 
@@ -96,6 +96,8 @@ Settings are at the top of the sketch:
 | --- | --- |
 | `DARK_BELOW`, `BRIGHT_ABOVE` | When the room counts as dark. The Serial Monitor prints the light reading every 30 seconds: note it with the room dark and lit, and set these between the two. |
 | `NIGHT_DIM` | Brightness in the dark (0.2 = 20%). Set `AUTO_DIM` to `false` to turn dimming off. |
+| `USE_BUZZER` | `false` turns the buzzer off completely: no chimes |
+| `USE_TEMP_SENSOR` | `false` turns the temperature & humidity sensor off completely, and leaves Orb Temperature and Orb Humidity out of your home app |
 | `CHIME_ON_FLASH`, `CHIME_ON_SNOW`, `QUIET_WHEN_DARK` | Which alerts chime, and whether to stay quiet in the dark |
 | `TEMP_OFFSET_C` | Corrects the temperature if it reads high, e.g. `-1.5` |
 | `SNOW_FLAKE_CHANCE` | How heavy the snowfall looks |

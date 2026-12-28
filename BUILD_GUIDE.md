@@ -24,7 +24,7 @@ The button on top has two jobs:
 
 When the room is dark, the orb dims to 20% and skips its chimes, so a 3 a.m. snow alert won't wake anyone. Before it is paired, the orb slowly breathes a soft white. After a power cut, it comes back doing whatever it was doing.
 
-The light sensor, buzzer and temperature sensor are optional. Leave any of them out and everything else still works.
+The light sensor, buzzer and temperature sensor are optional. Leave any of them out and everything else still works. To turn the buzzer or the temperature sensor off in the code as well, change `USE_BUZZER` or `USE_TEMP_SENSOR` near the top of `SignalOrb.ino` from `true` to `false`.
 
 ## Parts list
 
